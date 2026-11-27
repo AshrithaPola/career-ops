@@ -34,7 +34,7 @@ table in `AGENTS.md` (mirrored in `CLAUDE.md`).
 | `proposal.md` | `proposal` | Job/Upwork proposal drafts as markdown files (draft-only; never submits) |
 | `contacto.md` | `contacto` | LinkedIn outreach messages |
 | `outreach.md` | via modes/_custom.md workflow | Outreach emails and contact flow, drafts only (fork addition) |
-| `tailor-pipeline.md` | via modes/_custom.md workflow | Gated resume tailoring: matrix, worker, 4-lens review (fork addition) |
+| `tailor-pipeline.md` | via modes/_custom.md workflow | Gated resume tailoring: matrix, worker, 4-lens review (fork addition; every fork tool is listed in `WORKFLOW-EXTENSIONS.md`) |
 | `tailor-worker.md` | internal | Worker prompt used by tailor-pipeline (fork addition) |
 | `verifier-fixer.md` | internal | Reviewer prompt used by tailor-pipeline (fork addition) |
 | `deep.md` | `deep` | Deep company-research prompt |

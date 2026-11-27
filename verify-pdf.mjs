@@ -9,7 +9,7 @@
  *
  * Page count is read two ways and reconciled (the larger wins): the /Count field on the
  * root page tree, and the number of /Type /Page objects. When the page tree sits inside
- * Flate-compressed object streams (tectonic/xdvipdfmx, pdflatex), the streams are
+ * Flate-compressed object streams (LaTeX engines via xdvipdfmx), the streams are
  * inflated with Node's zlib and scanned too.
  *
  * Usage:
@@ -44,7 +44,7 @@ function countIn(text) {
   return { pages: Math.max(byType, byCount), byType, byCount };
 }
 
-// PDF 1.5+ writers (tectonic/xdvipdfmx, pdflatex with object streams) put the page
+// PDF 1.5+ writers (LaTeX engines via xdvipdfmx, any writer using object streams) put the page
 // tree inside Flate-compressed object streams, where the raw-byte scan finds nothing.
 // Inflate every stream and scan the decoded text as well.
 function inflatedText(raw) {

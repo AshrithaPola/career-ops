@@ -1,5 +1,7 @@
 # Workflow extensions (fork additions)
 
+<!-- Fork-owned file: listed in config/local-paths.txt so update-system leaves it alone. -->
+
 Tools ported from a friend's career-ops workflow onto upstream. They are **opt-in**:
 nothing here changes `oferta` (the A-H evaluation). Block B, the Gaps section and Block E
 in `modes/oferta.md` stay the only requirement-to-evidence mapping in a report.
