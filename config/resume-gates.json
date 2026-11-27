@@ -1,0 +1,8 @@
+{
+  "_README": "Resume gate limits shared by check-resume, finalize-batch, estimate-pages, verify-pdf and lint-tailored-resume. Edit here, not in the scripts.",
+  "max_pages": 1,
+  "summary_min_lines": 2,
+  "summary_max_lines": 3,
+  "summary_max_bolds": 4,
+  "location_in_header_ok": true
+}
