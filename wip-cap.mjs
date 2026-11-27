@@ -29,7 +29,7 @@ import { readFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { getCareerOpsRoot } from './path-resolver.mjs';
+import { getCareerOpsRoot, getProfilePath } from './path-resolver.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -38,7 +38,7 @@ const ACTIVE_MARKERS = ['[ ]', '[→]', '[→C]', '[→M]', '[!]'];
 const INACTIVE_MARKERS = ['[x]', '[xC]', '[~]'];
 
 async function loadCap() {
-  const profilePath = resolve(getCareerOpsRoot(), 'config/profile.yml');
+  const profilePath = getProfilePath();
   if (!existsSync(profilePath)) return DEFAULT_CAP;
   try {
     const raw = await readFile(profilePath, 'utf-8');

@@ -33,7 +33,7 @@ import { readFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { getCareerOpsRoot } from './path-resolver.mjs';
+import { getProfilePath } from './path-resolver.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -45,7 +45,7 @@ const DEFAULT_CONFIG = {
 };
 
 async function loadConfig() {
-  const profilePath = resolve(getCareerOpsRoot(), 'config/profile.yml');
+  const profilePath = getProfilePath();
   if (!existsSync(profilePath)) return DEFAULT_CONFIG;
   try {
     const raw = await readFile(profilePath, 'utf-8');

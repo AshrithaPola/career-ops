@@ -31,7 +31,7 @@ import { readFile, readdir } from 'fs/promises';
 import { existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { getCareerOpsRoot } from './path-resolver.mjs';
+import { getCareerOpsRoot, getProfilePath } from './path-resolver.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -53,7 +53,7 @@ function parseFlags(argv) {
 }
 
 async function loadTargets() {
-  const path = resolve(getCareerOpsRoot(), 'config/profile.yml');
+  const path = getProfilePath();
   if (!existsSync(path)) return null;
   const raw = await readFile(path, 'utf-8');
   const m = raw.match(/salary_targets:\s*\n([\s\S]*?)(?=^\S|\Z)/m);
