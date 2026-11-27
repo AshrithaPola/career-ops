@@ -25,8 +25,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 import { FDE_VOCAB } from './vocab.mjs';
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const CV = path.join(__dirname, 'cv.md');
+import { getCareerOpsRoot } from './path-resolver.mjs';
+const CV = path.join(getCareerOpsRoot(), 'cv.md');
 
 // Curated security vocabulary (multi-word first). Whole-word matched. Expand as the domain grows —
 // this is the signal set; generic English words are deliberately excluded.
@@ -75,6 +75,7 @@ function parseRoles(md) {
 const args = process.argv.slice(2);
 if (!args[0] || !fs.existsSync(args[0])) { console.error('Usage: node match-bullets.mjs <jd.md> [resume.md]'); process.exit(2); }
 const jd = fs.readFileSync(args[0], 'utf8').toLowerCase();
+if (!fs.existsSync(CV)) { console.error(`cv.md not found at ${CV}. Add your CV there, then re-run.`); process.exit(1); }
 const cv = fs.readFileSync(CV, 'utf8');
 const resumeLow = args[1] && fs.existsSync(args[1]) ? fs.readFileSync(args[1], 'utf8').toLowerCase() : null;
 const roles = parseRoles(cv);

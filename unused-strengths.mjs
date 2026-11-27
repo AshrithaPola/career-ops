@@ -26,6 +26,8 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { getCareerOpsRoot } from './path-resolver.mjs';
 
 const rawArgs = process.argv.slice(2);
 const strict = rawArgs.includes('--strict'); // pipeline mode: block on unresolved JD-relevant strengths
@@ -35,7 +37,7 @@ if (!resumePath) {
   process.exit(2); // usage error is a real error (exit 2); advisory run is 0; --strict may exit 1 on gaps
 }
 
-const INDEX_PATH = new URL('./data/cv-capability-index.json', import.meta.url);
+const INDEX_PATH = join(getCareerOpsRoot(), 'data', 'cv-capability-index.json');
 
 function stripComments(s) {
   return s.replace(/<!--[\s\S]*?-->/g, ' ');

@@ -6,12 +6,14 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { FDE_VOCAB } from './vocab.mjs';
-const here = path.dirname(fileURLToPath(import.meta.url));
-const OUT = path.join(here, 'data', 'cv-capability-index.json');
+import { getCareerOpsRoot } from './path-resolver.mjs';
+const ROOT = getCareerOpsRoot();
+const OUT = path.join(ROOT, 'data', 'cv-capability-index.json');
+const CV_PATH = path.join(ROOT, 'cv.md');
 if (fs.existsSync(OUT) && !process.argv.includes('--force')) { console.error('Index exists. Use --force to rebuild.'); process.exit(1); }
-const cv = fs.readFileSync(path.join(here, 'cv.md'), 'utf8');
+if (!fs.existsSync(CV_PATH)) { console.error(`cv.md not found at ${CV_PATH}. Add your CV there (see modes/_onboarding.md), then re-run.`); process.exit(1); }
+const cv = fs.readFileSync(CV_PATH, 'utf8');
 const wholeWord = (h, k) => new RegExp('(^|[^a-z0-9])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9]|$)', 'i').test(h);
 const found = new Map(); let cur = null;
 for (const ln of cv.split('\n')) {

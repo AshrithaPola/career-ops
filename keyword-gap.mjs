@@ -104,7 +104,12 @@ async function main() {
 
   const texts = await Promise.all(sources.map((s) => loadText(s.path)));
 
-  const cvRaw = await loadText(resolve(getCareerOpsRoot(), 'cv.md'));
+  const cvPath = resolve(getCareerOpsRoot(), 'cv.md');
+  if (!existsSync(cvPath)) {
+    console.error(`cv.md not found at ${cvPath}. Without it every keyword would read as a gap; add your CV, then re-run.`);
+    process.exit(1);
+  }
+  const cvRaw = await loadText(cvPath);
   const digestRaw = await loadText(resolve(getCareerOpsRoot(), 'article-digest.md'));
   const corpus = (cvRaw + '\n' + digestRaw).toLowerCase();
 

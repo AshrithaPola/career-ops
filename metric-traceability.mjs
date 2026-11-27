@@ -25,6 +25,8 @@
  */
 
 import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { getCareerOpsRoot, getProfilePath } from './path-resolver.mjs';
 
 const [resumePath] = process.argv.slice(2);
 if (!resumePath) {
@@ -62,8 +64,12 @@ let src = '';
 const loaded = [];
 const missing = [];
 for (const p of SOURCES) {
-  if (existsSync(p)) { src += '\n' + readFileSync(p, 'utf8'); loaded.push(p); }
+  const abs = p === 'config/profile.yml' ? getProfilePath() : join(getCareerOpsRoot(), p);
+  if (existsSync(abs)) { src += '\n' + readFileSync(abs, 'utf8'); loaded.push(p); }
   else missing.push(p);
+}
+if (missing.includes('cv.md')) {
+  console.error(`⚠️  cv.md not found at ${join(getCareerOpsRoot(), 'cv.md')}: every resume metric will read as untraceable until you add it.`);
 }
 const srcSet = extract(src);
 

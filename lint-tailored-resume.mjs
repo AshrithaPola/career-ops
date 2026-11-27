@@ -19,6 +19,8 @@
 
 import { readFileSync } from 'fs';
 import { GATES } from './resume-gates.mjs';
+import { join } from 'path';
+import { getCareerOpsRoot } from './path-resolver.mjs';
 
 const FILE = process.argv[2];
 if (!FILE) {
@@ -188,7 +190,7 @@ const rawLines = text.split('\n');
 let cvHeaderBlob = '';
 const cvAcronyms = new Set();
 try {
-  const cvHeaders = readFileSync('cv.md', 'utf-8').split('\n')
+  const cvHeaders = readFileSync(join(getCareerOpsRoot(), 'cv.md'), 'utf-8').split('\n')
     .filter(l => l.startsWith('### ')).map(l => l.slice(4).trim());
   cvHeaderBlob = cvHeaders.join(' | ').toLowerCase();
   for (const h of cvHeaders) {
