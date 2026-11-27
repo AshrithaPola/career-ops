@@ -316,3 +316,6 @@ web/out/
 # Regenerate with `npm run harvest:buildlist`.
 buildlist-*.yml
 buildlist-*.yml.progress.json
+
+# Fork: track config/local-paths.txt so a fresh clone registers the fork-owned files (#4128, config/local-paths.example.txt)
+!config/local-paths.txt
