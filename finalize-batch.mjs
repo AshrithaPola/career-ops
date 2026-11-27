@@ -157,12 +157,14 @@ for (const dir of dirs) {
     if (!freshPdf) {
       problems.push('no rendered PDF newer than the .md — render it via modes/latex.md or modes/pdf.md; a resume is not done until it renders');
     } else {
-      // page count >3 (policy 2026-06-23: 2 preferred, up to 3 when earned; fails only at 4+).
+      // page count must be <= max_pages (config/resume-gates.json). Fail closed: an unreadable
+      // page count is a problem, never a silent pass. The PDF lives under the data root (outDir).
       let pout = '';
-      try { pout = execSync(`node verify-pdf.mjs "output/${dir}/${freshPdf}" 2>&1`, { cwd: ROOT, encoding: 'utf8' }); }
+      try { pout = execSync(`node verify-pdf.mjs "${join(outDir, dir, freshPdf)}" 2>&1`, { cwd: ROOT, encoding: 'utf8' }); }
       catch (e) { pout = (e.stdout || '') + (e.stderr || ''); }
       const m = pout.match(/(\d+)\s*page/i);
-      if (m && parseInt(m[1], 10) > GATES.max_pages) problems.push(`${m[1]} pages (>${GATES.max_pages})`);
+      if (!m) problems.push(`could not read the page count of ${freshPdf} (verify-pdf: ${pout.trim().split('\n')[0] || 'no output'})`);
+      else if (parseInt(m[1], 10) > GATES.max_pages) problems.push(`${m[1]} pages (>${GATES.max_pages})`);
     }
   } catch {}
 

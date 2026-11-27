@@ -8,8 +8,9 @@
  * DOCX -> PDF render gets caught before it goes out.
  *
  * Page count is read two ways and reconciled (the larger wins): the /Count field on the
- * root page tree, and the number of /Type /Page objects. Works on the Word/LibreOffice
- * PDFs this pipeline produces (their page tree is not buried in object streams).
+ * root page tree, and the number of /Type /Page objects. When the page tree sits inside
+ * Flate-compressed object streams (tectonic/xdvipdfmx, pdflatex), the streams are
+ * inflated with Node's zlib and scanned too.
  *
  * Usage:
  *   node verify-pdf.mjs <file.pdf> [more.pdf ...]   # check one or many
@@ -21,6 +22,7 @@
  */
 
 import fs from 'fs';
+import zlib from 'zlib';
 
 import { GATES } from './resume-gates.mjs';
 const args = process.argv.slice(2);
@@ -33,15 +35,41 @@ if (files.length === 0 || Number.isNaN(MAX_PAGES)) {
   process.exit(2);
 }
 
-function pageCount(pdfPath) {
-  const buf = fs.readFileSync(pdfPath, 'latin1');
+function countIn(text) {
   // 1) /Type /Page (but not /Pages) — one per page object when the tree is uncompressed.
-  const byType = (buf.match(/\/Type\s*\/Page(?![s])/g) || []).length;
+  const byType = (text.match(/\/Type\s*\/Page(?![s])/g) || []).length;
   // 2) /Count N on page-tree nodes — the root node's Count is the document total.
-  const counts = (buf.match(/\/Count\s+(\d+)/g) || []).map(m => parseInt(m.match(/\d+/)[0], 10));
+  const counts = (text.match(/\/Count\s+(\d+)/g) || []).map(m => parseInt(m.match(/\d+/)[0], 10));
   const byCount = counts.length ? Math.max(...counts) : 0;
-  const pages = Math.max(byType, byCount);
-  return { pages, byType, byCount };
+  return { pages: Math.max(byType, byCount), byType, byCount };
+}
+
+// PDF 1.5+ writers (tectonic/xdvipdfmx, pdflatex with object streams) put the page
+// tree inside Flate-compressed object streams, where the raw-byte scan finds nothing.
+// Inflate every stream and scan the decoded text as well.
+function inflatedText(raw) {
+  const out = [];
+  const text = raw.toString('latin1');
+  const re = /(?<!end)stream\r?\n/g; // never match the "stream" inside "endstream"
+  let m;
+  while ((m = re.exec(text))) {
+    const start = m.index + m[0].length;
+    const end = text.indexOf('endstream', start);
+    if (end < 0) break;
+    try {
+      // SYNC_FLUSH tolerates the EOL bytes some writers leave before "endstream".
+      out.push(zlib.inflateSync(raw.subarray(start, end), { finishFlush: zlib.constants.Z_SYNC_FLUSH }).toString('latin1'));
+    } catch { /* not Flate (fonts, images) — skip */ }
+    re.lastIndex = end + 'endstream'.length;
+  }
+  return out.join('\n');
+}
+
+function pageCount(pdfPath) {
+  const raw = fs.readFileSync(pdfPath);
+  const plain = countIn(raw.toString('latin1'));
+  if (plain.pages > 0) return plain;
+  return countIn(inflatedText(raw));
 }
 
 let anyOver = false;
