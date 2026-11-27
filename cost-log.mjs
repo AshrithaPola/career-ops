@@ -23,9 +23,10 @@ import { readFile, writeFile, appendFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { getCareerOpsRoot } from './path-resolver.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const LOG_PATH = resolve(__dirname, 'data/cost-log.tsv');
+const LOG_PATH = resolve(getCareerOpsRoot(), 'data/cost-log.tsv');
 const HEADER = ['date', 'mode', 'role', 'input_tokens', 'output_tokens', 'usd', 'model', 'notes'].join('\t');
 
 // Rough public pricing per 1M tokens. Update as needed.

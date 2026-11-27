@@ -33,6 +33,10 @@ table in `AGENTS.md` (mirrored in `CLAUDE.md`).
 | `email.md` | `email` | Application email drafts (draft-only) |
 | `proposal.md` | `proposal` | Job/Upwork proposal drafts as markdown files (draft-only; never submits) |
 | `contacto.md` | `contacto` | LinkedIn outreach messages |
+| `outreach.md` | via modes/_custom.md workflow | Outreach emails and contact flow, drafts only (fork addition) |
+| `tailor-pipeline.md` | via modes/_custom.md workflow | Gated resume tailoring: matrix, worker, 4-lens review (fork addition) |
+| `tailor-worker.md` | internal | Worker prompt used by tailor-pipeline (fork addition) |
+| `verifier-fixer.md` | internal | Reviewer prompt used by tailor-pipeline (fork addition) |
 | `deep.md` | `deep` | Deep company-research prompt |
 | `gambit.md` | `gambit` | Create-a-role pitch for a role the company has not posted (records `Speculative`) |
 | `interview.md` | `interview` | Interactive profile & CV onboarding |

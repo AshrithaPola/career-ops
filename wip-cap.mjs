@@ -29,6 +29,7 @@ import { readFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { getCareerOpsRoot } from './path-resolver.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -37,7 +38,7 @@ const ACTIVE_MARKERS = ['[ ]', '[→]', '[→C]', '[→M]', '[!]'];
 const INACTIVE_MARKERS = ['[x]', '[xC]', '[~]'];
 
 async function loadCap() {
-  const profilePath = resolve(__dirname, 'config/profile.yml');
+  const profilePath = resolve(getCareerOpsRoot(), 'config/profile.yml');
   if (!existsSync(profilePath)) return DEFAULT_CAP;
   try {
     const raw = await readFile(profilePath, 'utf-8');
@@ -50,7 +51,7 @@ async function loadCap() {
 }
 
 async function countActive() {
-  const path = resolve(__dirname, 'data/pipeline.md');
+  const path = resolve(getCareerOpsRoot(), 'data/pipeline.md');
   if (!existsSync(path)) return { total: 0, breakdown: {} };
   const raw = await readFile(path, 'utf-8');
   const lines = raw.split('\n');

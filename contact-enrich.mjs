@@ -31,10 +31,11 @@ import { readFile, writeFile, mkdir } from 'fs/promises';
 import { existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { getCareerOpsRoot } from './path-resolver.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const USAGE_PATH = resolve(__dirname, 'data/enrich-usage.tsv');
-const PROFILE_PATH = resolve(__dirname, 'config/profile.yml');
+const USAGE_PATH = resolve(getCareerOpsRoot(), 'data/enrich-usage.tsv');
+const PROFILE_PATH = resolve(getCareerOpsRoot(), 'config/profile.yml');
 
 const DEFAULT_APOLLO_CAP = 50; // free tier
 

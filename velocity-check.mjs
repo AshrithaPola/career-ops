@@ -22,6 +22,7 @@ import { readFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { getCareerOpsRoot } from './path-resolver.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -49,7 +50,7 @@ function parseFlags(argv) {
 }
 
 async function loadThresholds() {
-  const path = resolve(__dirname, 'config/profile.yml');
+  const path = resolve(getCareerOpsRoot(), 'config/profile.yml');
   if (!existsSync(path)) return { ...DEFAULTS };
   const raw = await readFile(path, 'utf-8');
   const m = raw.match(/velocity:\s*\n((?:\s{2}.*\n?)+)/);
@@ -64,7 +65,7 @@ async function loadThresholds() {
 }
 
 async function readApps() {
-  const p = resolve(__dirname, 'data/applications.md');
+  const p = resolve(getCareerOpsRoot(), 'data/applications.md');
   if (!existsSync(p)) return [];
   const raw = await readFile(p, 'utf-8');
   const rows = [];

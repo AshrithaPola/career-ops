@@ -32,6 +32,7 @@ import { execSync } from 'node:child_process';
 import { GATES } from './resume-gates.mjs';
 import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, utimesSync, closeSync, openSync } from 'node:fs';
 import { join } from 'node:path';
+import { getCareerOpsRoot } from './path-resolver.mjs';
 
 const ROOT = process.cwd();
 const RECENCY_HRS = 48;
@@ -41,11 +42,11 @@ function mtime(p) { try { return statSync(p).mtimeMs; } catch { return 0; } }
 function touch(p) { try { const fd = openSync(p, 'w'); closeSync(fd); } catch {} }
 
 // --- discover resume dirs ---
-const outDir = join(ROOT, 'output');
+const outDir = join(getCareerOpsRoot(), 'output');
 let dirs = [];
 try { dirs = readdirSync(outDir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name); } catch { process.exit(0); }
 
-const jdsDir = join(ROOT, 'jds');
+const jdsDir = join(getCareerOpsRoot(), 'jds');
 let jdFiles = [];
 try { jdFiles = readdirSync(jdsDir).filter(f => f.endsWith('.md')); } catch {}
 
@@ -56,7 +57,7 @@ try { jdFiles = readdirSync(jdsDir).filter(f => f.endsWith('.md')); } catch {}
 const TERMINAL = /(applied|responded|interview|offer|rejected|discarded|skip|master resume)/i;
 const shippedTokens = new Set();
 try {
-  for (const line of readFileSync(join(ROOT, 'data/applications.md'), 'utf8').split('\n')) {
+  for (const line of readFileSync(join(getCareerOpsRoot(), 'data/applications.md'), 'utf8').split('\n')) {
     const c = line.split('|').map(x => x.trim());
     if (c.length < 8) continue;
     if (c[3] && TERMINAL.test(c[6] || '')) shippedTokens.add(c[3].toLowerCase().replace(/[^a-z0-9]/g, ''));

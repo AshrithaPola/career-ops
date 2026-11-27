@@ -25,10 +25,11 @@ import { readFile, writeFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { getCareerOpsRoot } from './path-resolver.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const CONTACTS_PATH = resolve(__dirname, 'data/contacts.md');
-const APPS_PATH = resolve(__dirname, 'data/applications.md');
+const CONTACTS_PATH = resolve(getCareerOpsRoot(), 'data/contacts.md');
+const APPS_PATH = resolve(getCareerOpsRoot(), 'data/applications.md');
 
 const CONTACTS_TEMPLATE = `# Contacts
 

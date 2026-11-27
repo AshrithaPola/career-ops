@@ -23,9 +23,10 @@ import { readFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { getCareerOpsRoot } from './path-resolver.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const APPS_PATH = resolve(__dirname, 'data/applications.md');
+const APPS_PATH = resolve(getCareerOpsRoot(), 'data/applications.md');
 
 function parseFlags(argv) {
   const o = {};

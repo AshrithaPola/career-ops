@@ -20,6 +20,7 @@ import { readFile, readdir } from 'fs/promises';
 import { existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { getCareerOpsRoot } from './path-resolver.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -60,7 +61,7 @@ function parseFlags(argv) {
 async function loadSources(last) {
   const sources = [];
 
-  const jdsDir = resolve(__dirname, 'jds');
+  const jdsDir = resolve(getCareerOpsRoot(), 'jds');
   if (existsSync(jdsDir)) {
     const files = (await readdir(jdsDir)).filter((f) => /\.(md|txt)$/.test(f));
     for (const f of files) {
@@ -69,7 +70,7 @@ async function loadSources(last) {
     }
   }
 
-  const reportsDir = resolve(__dirname, 'reports');
+  const reportsDir = resolve(getCareerOpsRoot(), 'reports');
   if (existsSync(reportsDir)) {
     const files = (await readdir(reportsDir)).filter((f) => /^\d{3}-.+\.md$/.test(f) && !/-matrix\.md$/.test(f));
     for (const f of files) {
@@ -103,8 +104,8 @@ async function main() {
 
   const texts = await Promise.all(sources.map((s) => loadText(s.path)));
 
-  const cvRaw = await loadText(resolve(__dirname, 'cv.md'));
-  const digestRaw = await loadText(resolve(__dirname, 'article-digest.md'));
+  const cvRaw = await loadText(resolve(getCareerOpsRoot(), 'cv.md'));
+  const digestRaw = await loadText(resolve(getCareerOpsRoot(), 'article-digest.md'));
   const corpus = (cvRaw + '\n' + digestRaw).toLowerCase();
 
   const rows = [];

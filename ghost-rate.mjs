@@ -22,6 +22,7 @@ import { readFile, readdir } from 'fs/promises';
 import { existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { getCareerOpsRoot } from './path-resolver.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -44,7 +45,7 @@ function parseFlags(argv) {
 }
 
 async function readApps() {
-  const path = resolve(__dirname, 'data/applications.md');
+  const path = resolve(getCareerOpsRoot(), 'data/applications.md');
   if (!existsSync(path)) return [];
   const raw = await readFile(path, 'utf-8');
   const rows = [];

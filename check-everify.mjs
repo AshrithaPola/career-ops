@@ -14,7 +14,7 @@
  * Exit codes:  0 = enrolled & active  |  1 = not found / terminated  |  2 = inconclusive
  */
 
-import { chromium } from 'playwright';
+import { chromium } from './lib/hardened-chromium.mjs';
 
 const args = process.argv.slice(2);
 const companyName = args.find(a => !a.startsWith('--'));

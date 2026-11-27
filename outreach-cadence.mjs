@@ -24,10 +24,11 @@
 import { readFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { getCareerOpsRoot } from './path-resolver.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
-const OUTREACH_FILE = join(ROOT, 'data/outreach.md');
-const PROFILE_FILE = join(ROOT, 'config/profile.yml');
+const OUTREACH_FILE = join(getCareerOpsRoot(), 'data/outreach.md');
+const PROFILE_FILE = join(getCareerOpsRoot(), 'config/profile.yml');
 
 const args = process.argv.slice(2);
 const summaryMode = args.includes('--summary');

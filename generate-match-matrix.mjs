@@ -28,6 +28,7 @@ import { readFile, writeFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { getCareerOpsRoot } from './path-resolver.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -212,7 +213,7 @@ async function main() {
     slug,
   });
 
-  const outPath = resolve(__dirname, 'reports', `${num ? `${num}-` : ''}${slug}-${date}-matrix.md`);
+  const outPath = resolve(getCareerOpsRoot(), 'reports', `${num ? `${num}-` : ''}${slug}-${date}-matrix.md`);
   await writeFile(outPath, md, 'utf-8');
   console.log(`wrote ${outPath}`);
   console.log(JSON.stringify({

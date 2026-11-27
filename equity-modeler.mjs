@@ -38,6 +38,7 @@ import { readFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { getCareerOpsRoot } from './path-resolver.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -68,7 +69,7 @@ function parseFlags(argv) {
 }
 
 async function loadWalkAway() {
-  const p = resolve(__dirname, 'config/profile.yml');
+  const p = resolve(getCareerOpsRoot(), 'config/profile.yml');
   if (!existsSync(p)) return null;
   const raw = await readFile(p, 'utf-8');
   const m = raw.match(/walk_away:\s*(\d+)/);
