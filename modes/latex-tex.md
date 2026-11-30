@@ -69,7 +69,7 @@ Same as `modes/latex.md` and `modes/pdf.md`:
 
 - Keywords get **reformulated, never fabricated**
 - Never add tools, skills, or metrics the candidate does not already have in the source `.tex` or `cv.md`
-- Preserve inline LaTeX markup inside bullets when possible; when rewriting, output **plain text** in patch JSON (the patch script escapes special characters)
+- Preserve inline formatting; when rewriting, output **plain text** in patch JSON (the patch script escapes special characters). The only markup it honors: `**bold**`, backticked `code`, and `~` directly before a number (rendered as a math tilde)
 - Do **not** rewrite preamble, macro definitions, section titles, dates, company names, or job titles unless the user explicitly asks
 
 ## What this mode does NOT do

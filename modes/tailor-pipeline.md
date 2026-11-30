@@ -31,6 +31,10 @@ in the orchestrator** (that re-introduces the load you are removing).
 4. GATE  (orchestrator — deterministic floor, already inside the worker's self-gate; re-confirm)
    - `node check-resume.mjs output/<dir>/tailored-<dir>.md jds/<slug>.md --strict` must be all-green
      (0 matrix · 1 lint · 2 coverage · 3 traceability · 4 templating · 5 unused-strengths --strict).
+   - LaTeX resume (`latex.source` set, e.g. resume/format-resume.tex): gate the tailored `.tex` directly,
+     `node check-resume.mjs output/<dir>/<name>.tex jds/<slug>.md --strict --out-dir output/<dir>`. It converts the
+     .tex to markdown (resumeSubheading / resumeProjectHeading / resumeItem) and runs the same gates against
+     output/<dir>/requirements-matrix.md.
 
 5. REVIEW  (PANEL — 4 INDEPENDENT subagents in parallel, one lens each; default since 2026-06-16)
    Spawn 4 copies of modes/verifier-fixer.md, each a FRESH context re-reading raw JD + full cv.md, each {{LENS}}=:
@@ -46,8 +50,20 @@ in the orchestrator** (that re-introduces the load you are removing).
    - CRITICAL (fabrication / cv.md edit / wrong name) → STOP, surface to user.
 
 7. RENDER + EXPORT  (orchestrator — serial)
-   - Hand the gated markdown to `modes/latex.md` (or `modes/pdf.md`) to render → `node verify-pdf.mjs <pdf>`
-     (page limit from `config/resume-gates.json`) → keep in output/<dir>/. Then write review.md (see _definition_of_done.md).
+   - LaTeX resume (`config/profile.yml → latex.source`, e.g. resume/format-resume.tex): the render IS a compile of
+     the tailored copy of that file. Tailor it with `modes/latex-tex.md` (prose slots only; preamble, macros,
+     headings, dates, companies and titles unchanged) into output/<dir>/<name>.tex, then compile it:
+       `node generate-latex.mjs output/<dir>/<name>.tex output/<dir>/<name>.pdf --compile-only --source resume/base-resume.tex`
+     Pass the BULLET POOL (resume/base-resume.tex, the file cv.md is generated from) as `--source`, never the
+     one-page template itself, so the fact gate only accepts facts that exist in the pool / cv.md.
+     Engine: tectonic or pdflatex (generate-latex resolves ./tectonic first). If neither exists, run
+     `node install-latex-engine.mjs` (installs tectonic into the repo root) and compile again.
+   - Then `node verify-pdf.mjs output/<dir>/<name>.pdf` must print exactly `1 page(s)` (max_pages in
+     `config/resume-gates.json` is 1). More than one page: trim bullet text and re-gate (step 4), never shrink
+     fonts or margins.
+   - Markdown resume (no latex.source): hand the gated markdown to `modes/latex.md` (or `modes/pdf.md`) to render →
+     `node verify-pdf.mjs <pdf>` (same page limit).
+   - Keep everything in output/<dir>/. Then write review.md (see _definition_of_done.md).
 ```
 
 ## When to use vs single-pass

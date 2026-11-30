@@ -73,6 +73,25 @@ for (const raw of readFileSync(jdPath, 'utf8').split('\n')) {
   }
 }
 
+// PLAIN-TEXT FALLBACK — a posting copied from a web page often has no "-" markers: each requirement is its own
+// line under a header such as "What You'll Do :" or "What We're Looking For:". Only used when the marker scan
+// finds too little, so bulleted JDs behave exactly as before. Raw JDs stay verbatim; no markers need adding.
+const REQ_HDR = /^(?:what (?:you(?:['’]ll| will) (?:do|bring|need)|we(?:['’]re| are) looking for)|(?:key |core |your )?responsibilities|(?:(?:minimum|preferred|basic|required) )?(?:requirements|qualifications)|who you are|about you|nice[- ]to[- ]haves?|bonus points|in this role,? you(?: will|['’]ll))\s*:?$/i;
+const END_HDR = /^(?:perks|benefits|compensation|salary|pay range|about|our |why |equal (?:opportunity|employment)|how to apply|apply\b)/i;
+if (jdReqs.length < 4) {
+  const plain = [];
+  let inReqs = false;
+  for (const raw of readFileSync(jdPath, 'utf8').split('\n')) {
+    const line = raw.trim().replace(/\s+:$/, ':');
+    if (!line) continue;
+    if (REQ_HDR.test(line)) { inReqs = true; continue; }
+    if (line.length <= 60 && (line.endsWith(':') || END_HDR.test(line))) { inReqs = false; continue; }
+    const text = line.replace(/^[-*•]\s+/, '');
+    if (inReqs && text.split(/\s+/).length >= 4) plain.push(text);
+  }
+  if (plain.length > jdReqs.length) jdReqs = plain;
+}
+
 // (A0) GARBLED / LOSSY-INTAKE FLOOR — a real JD always has several requirement bullets. Near-zero means the raw
 // JD was truncated (extract-jd 8k cap), entity-garbled, or paraphrased away. A "clean" gate on a lossy JD is a
 // FALSE pass (completeness is vacuously true with nothing to cover). Refuse rather than pass vacuously.

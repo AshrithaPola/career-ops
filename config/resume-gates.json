@@ -1,8 +1,13 @@
 {
-  "_README": "Resume gate limits shared by check-resume, finalize-batch, estimate-pages, verify-pdf and lint-tailored-resume. Edit here, not in the scripts.",
+  "_README": "Resume gate limits shared by check-resume, finalize-batch, estimate-pages, verify-pdf and lint-tailored-resume. Edit here, not in the scripts. Style rules: first_five_words_metric=false and approved_verb_list_hard=false turn the measurable-in-first-5-words and approved-verb-bank rules into lint warnings; min_bolds_per_bullet=0 makes the 1-2 bold rule a warning; measurable_required=false and verb_repeat_hard=false turn the every-bullet-has-a-number and no-repeated-opener rules into warnings (all default to hard when unset). Honesty gates (requirements matrix, metric traceability, no source no bullet) are not configurable.",
   "max_pages": 1,
   "summary_min_lines": 2,
   "summary_max_lines": 3,
   "summary_max_bolds": 4,
-  "location_in_header_ok": true
+  "location_in_header_ok": true,
+  "first_five_words_metric": false,
+  "min_bolds_per_bullet": 0,
+  "approved_verb_list_hard": false,
+  "measurable_required": false,
+  "verb_repeat_hard": false
 }

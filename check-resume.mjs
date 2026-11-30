@@ -13,21 +13,51 @@
  *
  * Exit 1 if any HARD gate fails; 0 otherwise.
  *
- * Usage: node check-resume.mjs <tailored.md> [<jd-or-aggregate.md>] [--strict]
+ * Usage: node check-resume.mjs <tailored.md|resume.tex> [<jd-or-aggregate.md>] [--strict] [--out-dir <dir>]
  *   --strict (pipeline mode): also HARD-gate on unresolved [JD-RELEVANT] unused strengths
  *            (unused-strengths.mjs --strict). Default OFF — existing behavior unchanged.
+ *   A .tex resume (resumeSubheading family) is first converted to markdown with lib/latex-resume-md.mjs
+ *   (\resumeSubheading / \resumeProjectHeading -> headings, \resumeItem -> bullets, facts copied as-is),
+ *   written to <out-dir>/<name>.md, and the same gates run on that file. <out-dir> defaults to
+ *   output/<jd file name> when a JD is passed (so output/<co>-<role>/requirements-matrix.md is found),
+ *   else output/<tex name>. The page limit is unchanged (config/resume-gates.json max_pages).
  */
 
 import { execSync } from 'node:child_process';
-import { dirname, join } from 'node:path';
-import { existsSync } from 'node:fs';
+import { dirname, join, basename } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { latexResumeToMarkdown } from './lib/latex-resume-md.mjs';
 
+const USAGE = 'Usage: node check-resume.mjs <tailored.md|resume.tex> [<jd-or-aggregate.md>] [--strict] [--out-dir <dir>]';
 const rawArgs = process.argv.slice(2);
 const strict = rawArgs.includes('--strict');
-const [md, jd] = rawArgs.filter((a) => !a.startsWith('--'));
+let outDir = null;
+const outIdx = rawArgs.indexOf('--out-dir');
+if (outIdx !== -1) {
+  outDir = rawArgs[outIdx + 1];
+  if (!outDir || outDir.startsWith('--')) { console.error(USAGE); process.exit(2); }
+  rawArgs.splice(outIdx, 2);
+}
+let [md, jd] = rawArgs.filter((a) => !a.startsWith('--'));
 if (!md) {
-  console.error('Usage: node check-resume.mjs <tailored.md> [<jd-or-aggregate.md>] [--strict]');
+  console.error(USAGE);
   process.exit(2);
+}
+
+// A LaTeX resume: convert to the markdown dialect the gates read, then gate that file.
+if (/\.tex$/i.test(md)) {
+  if (!existsSync(md)) { console.error(`check-resume: ${md} not found`); process.exit(2); }
+  const dir = outDir || join('output', jd ? basename(jd).replace(/\.md$/i, '') : basename(md).replace(/\.tex$/i, ''));
+  mkdirSync(dir, { recursive: true });
+  const converted = join(dir, basename(md).replace(/\.tex$/i, '.md'));
+  try {
+    writeFileSync(converted, latexResumeToMarkdown(readFileSync(md, 'utf8'), { mode: 'lint' }));
+  } catch (e) {
+    console.error(`check-resume: could not convert ${md}: ${e.message}`);
+    process.exit(2);
+  }
+  console.log(`LaTeX source ${md} converted to ${converted}; gating that file.`);
+  md = converted;
 }
 
 const q = (s) => `'${s.replace(/'/g, "'\\''")}'`;

@@ -35,11 +35,53 @@ if (files.length === 0 || Number.isNaN(MAX_PAGES)) {
   process.exit(2);
 }
 
+/**
+ * /Count values that belong to page-tree nodes (/Type /Pages) only. Other dictionaries carry a
+ * /Count too: the document outline (hyperref writes one bookmark per \section, so a 1-page resume
+ * with 5 sections has an outline /Count 5), which must not be read as a page count.
+ * Walks << >> nesting so each key is attributed to its own dictionary; skips (literal strings).
+ */
+function pageTreeCounts(text) {
+  const counts = [];
+  const stack = [];
+  const typeRe = /\/Type\s*\/(\w+)/y;
+  const countRe = /\/Count\s+(-?\d+)/y;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '(') { // literal string: skip to the matching ")" (balanced, with \ escapes)
+      let depth = 1;
+      for (i++; i < text.length && depth > 0; i++) {
+        if (text[i] === '\\') i++;
+        else if (text[i] === '(') depth++;
+        else if (text[i] === ')') depth--;
+      }
+      i--;
+      continue;
+    }
+    if (c === '<' && text[i + 1] === '<') { stack.push({ type: null, count: null }); i++; continue; }
+    if (c === '>' && text[i + 1] === '>') {
+      const d = stack.pop();
+      if (d && d.type === 'Pages' && d.count !== null) counts.push(Math.abs(d.count));
+      i++;
+      continue;
+    }
+    if (c === '/' && stack.length) {
+      const top = stack[stack.length - 1];
+      typeRe.lastIndex = i; countRe.lastIndex = i;
+      const t = typeRe.exec(text);
+      if (t) { top.type = t[1]; i = typeRe.lastIndex - 1; continue; }
+      const n = countRe.exec(text);
+      if (n) { top.count = parseInt(n[1], 10); i = countRe.lastIndex - 1; continue; }
+    }
+  }
+  return counts;
+}
+
 function countIn(text) {
   // 1) /Type /Page (but not /Pages) — one per page object when the tree is uncompressed.
   const byType = (text.match(/\/Type\s*\/Page(?![s])/g) || []).length;
-  // 2) /Count N on page-tree nodes — the root node's Count is the document total.
-  const counts = (text.match(/\/Count\s+(\d+)/g) || []).map(m => parseInt(m.match(/\d+/)[0], 10));
+  // 2) /Count N on page-tree nodes (/Type /Pages) — the root node's Count is the document total.
+  const counts = pageTreeCounts(text);
   const byCount = counts.length ? Math.max(...counts) : 0;
   return { pages: Math.max(byType, byCount), byType, byCount };
 }

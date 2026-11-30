@@ -712,11 +712,17 @@ const LATEX_COMMENT_RE = /(?<!\\)%.*$/gm;
 const LATEX_BODY_RE = /\\begin\{document\}([\s\S]*?)(?:\\end\{document\}|$)/;
 
 /** The body of a LaTeX document without its comments; any other text unchanged. */
+// Layout lengths are not prose. Left in, "\vspace{-10pt}" before a section survived as "-10pt" and bound to the
+// next noun ("-10pt Summary Python engineer" read as the claim "10 engineers"). Only a command whose argument is
+// purely a length (or \fontsize's two numbers) is removed, so no claim can hide in one.
+const LATEX_LENGTH_ARG = String.raw`\{\s*-?\d+(?:\.\d+)?\s*(?:pt|em|ex|in|cm|mm|bp|pc)?\s*\}`;
+const LATEX_LAYOUT_RE = new RegExp(String.raw`\\(?:[vh]space\*?\s*${LATEX_LENGTH_ARG}|fontsize\s*${LATEX_LENGTH_ARG}\s*${LATEX_LENGTH_ARG})`, 'g');
+
 function latexBody(text) {
   const raw = String(text);
   if (!LATEX_DOCUMENT_RE.test(raw)) return raw;
   const uncommented = raw.replace(LATEX_COMMENT_RE, '');
-  return LATEX_BODY_RE.exec(uncommented)?.[1] ?? uncommented;
+  return (LATEX_BODY_RE.exec(uncommented)?.[1] ?? uncommented).replace(LATEX_LAYOUT_RE, ' ');
 }
 
 /** Remove HTML, basic LaTeX commands, and excess whitespace from document text. */

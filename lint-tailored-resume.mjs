@@ -19,6 +19,29 @@
 
 import { readFileSync } from 'fs';
 import { GATES } from './resume-gates.mjs';
+
+// Section-name aliases (case-insensitive). Every rule below is written against the canonical
+// uppercase names; a resume may use any listed heading, e.g. a LaTeX resume's "Summary",
+// "Experience", "Projects", "Technical Skills", "Education".
+const SECTION_ALIASES = [
+  [/^(professional\s+)?summary$/i, 'PROFESSIONAL SUMMARY'],
+  [/^(professional\s+|work\s+)?experience$/i, 'PROFESSIONAL EXPERIENCE'],
+  [/^projects?$/i, 'PROJECTS'],
+  [/^(technical\s+)?skills(\s*(&|and)\s*certifications)?$/i, 'SKILLS & CERTIFICATIONS'],
+  [/^education$/i, 'EDUCATION'],
+  [/^security\s+research$/i, 'SECURITY RESEARCH'],
+];
+function canonicalSection(name) {
+  const n = String(name).replace(/<!--.*?-->/g, '').trim();
+  for (const [re, canon] of SECTION_ALIASES) if (re.test(n)) return canon;
+  return n.toUpperCase();
+}
+// Style rules that config/resume-gates.json can downgrade to warnings. Honesty checks never use these.
+const STYLE_FIRST_FIVE_HARD = GATES.first_five_words_metric !== false;   // measurable in the first 5 words
+const STYLE_MIN_BOLDS = Number.isFinite(GATES.min_bolds_per_bullet) ? GATES.min_bolds_per_bullet : 1;
+const STYLE_VERB_LIST_HARD = GATES.approved_verb_list_hard !== false;    // opener from the approved verb bank
+const STYLE_MEASURABLE_HARD = GATES.measurable_required !== false;        // every bullet carries a number/scope
+const STYLE_VERB_REPEAT_HARD = GATES.verb_repeat_hard !== false;          // no repeated opener within a block
 import { join } from 'path';
 import { getCareerOpsRoot } from './path-resolver.mjs';
 
@@ -133,6 +156,11 @@ const MEASURABLE = [
   /\b\d{3,}/,                         // 333,333 etc
   /\bOWASP\s+(Top\s+10|WSTG|API|ASVS|A0\d|A1\d)/i,    // OWASP Top 10 / A01-A10 — recognized scope
   /\bTop\s+\d+/i,                     // Top 10, Top 25
+  // AI / backend engineering units (added for LaTeX resumes outside security research): a score with its
+  // metric name, a latency/size with its unit, and counts of common engineering nouns.
+  /\b\d+(\.\d+)?\s*(precision|recall|accuracy|F1|AUC|recall@\d+|points?)\b/i,
+  /\b\d+(\.\d+)?\s*(ms|s|x|GB|TB|tokens\/s|req\/s)\b/,
+  /\b\d+\s+(?:[\w\-]+\s+){0,2}(modules|users|records|conversations|documents|docs|articles|dashboards|models|agents|analysts|teams|offices|staff|calls|queries|questions|cases|configurations|servers|tools|services|APIs|engineers)\b/i,
   /\bMITRE\s+ATT&CK/i,                // MITRE ATT&CK is a scope/framework reference
   /\bNIST\s+CSF/i,
   /\bCIS\s+controls/i,
@@ -181,6 +209,9 @@ const DUP_STOP = new Set([
 
 const text = readFileSync(FILE, 'utf-8');
 const rawLines = text.split('\n');
+// Markdown converted from a .tex resume (check-resume.mjs adds this marker). It renders from the .tex,
+// where \texttt shows code, so template-resume.py's render-artifact rules (backticks) do not apply.
+const FROM_LATEX = /<!--\s*source:\s*latex\b/i.test(text);
 
 // Employer-name honesty whitelist (added 2026-06-08): every company named in the resume's
 // PROFESSIONAL EXPERIENCE must trace to a ### header in cv.md. metric-traceability.mjs catches
@@ -247,7 +278,7 @@ for (let i = 0; i < rawLines.length; i++) {
   if (line.startsWith('## ')) {
     if (currentBlockEntry) blockBulletCounts.push(currentBlockEntry);
     currentBlockEntry = null;
-    section = line.slice(3).trim();
+    section = canonicalSection(line.slice(3));
     inSummary = (section === 'PROFESSIONAL SUMMARY');
     block = '';
     bulletsInBlock = 0;
@@ -352,13 +383,14 @@ for (let i = 0; i < rawLines.length; i++) {
     // tested/assessed/reviewed/analyzed/identified/authored) and weak/aggressive ones (defeated
     // etc.) — so an unapproved opener fails here and forces a strong outcome verb.
     if (firstWord && !VALID_PAST_TENSE.has(firstWord) && !BANNED_FIRST_WORDS.has(firstWord)) {
-      issues.push(`L${lineNum} [${section}]: opener "${firstWord}" is not in the approved strong-verb bank. Lead with a strong past-tense outcome verb. Only extend the bank if "${firstWord}" is genuinely a strong, precise outcome verb — do NOT add weak/aggressive ones (defeated, crushed, owned, pwned, smashed, etc.).`);
+      (STYLE_VERB_LIST_HARD ? issues : warnings).push(`L${lineNum} [${section}]: opener "${firstWord}" is not in the approved strong-verb bank. Lead with a strong past-tense outcome verb. Only extend the bank if "${firstWord}" is genuinely a strong, precise outcome verb — do NOT add weak/aggressive ones (defeated, crushed, owned, pwned, smashed, etc.).`);
     }
 
     // R3: measurable element check
-    const hasMeasurable = MEASURABLE.some(re => re.test(bulletText));
+    // Test the bold-stripped text too: "**3** modules" must read as "3 modules" for the number+unit patterns.
+    const hasMeasurable = MEASURABLE.some(re => re.test(bulletText) || re.test(stripped));
     if (!hasMeasurable && !ignored.has('no-measurable')) {
-      issues.push(`L${lineNum} [${section} > ${block}]: no measurable element found (count / CVSS / CWE / % / scope). XYZ requires Y.`);
+      (STYLE_MEASURABLE_HARD ? issues : warnings).push(`L${lineNum} [${section} > ${block}]: no measurable element found (count / CVSS / CWE / % / scope). XYZ requires Y.`);
     }
 
     // R3b: XYZ impact-position — HARD GATE (promoted from warning 2026-05-31).
@@ -378,7 +410,7 @@ for (let i = 0; i < rawLines.length; i++) {
         }
       }
       if (impactWord > 5) {
-        issues.push(`L${lineNum} [${section} > ${block}]: measurable lands at word ${impactWord} (XYZ requires first 5 words). Rewrite impact-first: lead with the number/scope, plant JD-verbatim phrase mid-bullet, method trails. Opt-out: <!-- lint-ignore: impact-position -->`);
+        (STYLE_FIRST_FIVE_HARD ? issues : warnings).push(`L${lineNum} [${section} > ${block}]: measurable lands at word ${impactWord} (XYZ requires first 5 words). Rewrite impact-first: lead with the number/scope, plant JD-verbatim phrase mid-bullet, method trails. Opt-out: <!-- lint-ignore: impact-position -->`);
       }
     }
 
@@ -416,8 +448,11 @@ for (let i = 0; i < rawLines.length; i++) {
       if (bolds === 0) issues.push(`L${lineNum} [SR > ${block}]: 0 bolds. SR bullets need 1-2 bolds (CVSS+vuln class, CVE, chain length, attack class).`);
       if (bolds > 2) issues.push(`L${lineNum} [SR > ${block}]: ${bolds} bolds. SR max is 2.`);
     } else if ((section === 'PROFESSIONAL EXPERIENCE' || section === 'PROJECTS') && !ignored.has('no-bolds')) {
-      if (bolds === 0) issues.push(`L${lineNum} [${section} > ${block}]: 0 bolds. Experience/project bullets need 1-2 bolds (count, %, framework, key tool).`);
-      if (bolds > 3) issues.push(`L${lineNum} [${section} > ${block}]: ${bolds} bolds. Hard cap is 3 (typical 1-2).`);
+      // min_bolds_per_bullet (config/resume-gates.json): 1 = the 1-2 bold rule is a hard gate (default);
+      // 0 = bold count is a style warning only (both the floor and the 3-bold cap).
+      const boldSink = STYLE_MIN_BOLDS > 0 ? issues : warnings;
+      if (bolds < Math.max(1, STYLE_MIN_BOLDS)) boldSink.push(`L${lineNum} [${section} > ${block}]: ${bolds} bolds. Experience/project bullets need 1-2 bolds (count, %, framework, key tool).`);
+      if (bolds > 3) boldSink.push(`L${lineNum} [${section} > ${block}]: ${bolds} bolds. Hard cap is 3 (typical 1-2).`);
     }
 
     // R6: em-dash / en-dash (per-bullet check)
@@ -503,7 +538,7 @@ for (let i = 0; i < rawLines.length; i++) {
     // web bullet is intentionally compressed so the AD-chain/wireless headlines keep their detail).
     // The warning FORCES an explicit judgment per bullet: add the mechanism, or confirm it's a
     // deliberate secondary compression. Applies to PROFESSIONAL EXPERIENCE + SECURITY RESEARCH only.
-    if ((section === 'PROFESSIONAL EXPERIENCE' || section === 'SECURITY RESEARCH') && !ignored.has('mechanism')) {
+    if ((section === 'PROFESSIONAL EXPERIENCE' || section === 'PROJECTS' || section === 'SECURITY RESEARCH') && !ignored.has('mechanism')) {
       const low = stripped.toLowerCase();
       const NAMED_FLAWS = [
         'broken function level authorization', 'broken access control', 'bfla', 'idor',
@@ -547,7 +582,7 @@ for (let i = 0; i < rawLines.length; i++) {
     // handles **bold** — it has NO inline-code support, so backticks render as literal
     // grave-accent characters in the DOCX/PDF. Strip the backticks, keep the token
     // (e.g. `eval()` -> eval()). Same render-artifact class as the em-dash gate.
-    if (bulletText.includes('`')) {
+    if (!FROM_LATEX && bulletText.includes('`')) {
       issues.push(`L${lineNum} [${section} > ${block}]: contains backtick(s) — template-resume.py renders them literally (no inline-code support). Strip the backticks, keep the token.`);
     }
   }
@@ -566,7 +601,7 @@ for (let i = 0; i < rawLines.length; i++) {
 
   // Backticks on non-bullet content lines (summary paragraph, education line) — same render
   // artifact as R9: template-resume.py prints them literally. Bullets are handled in R9 above.
-  if (!line.startsWith('- ') && !line.startsWith('#') && !line.startsWith('<!') && line.includes('`')) {
+  if (!FROM_LATEX && !line.startsWith('- ') && !line.startsWith('#') && !line.startsWith('<!') && line.includes('`')) {
     issues.push(`L${lineNum} [${section || 'TOP'}]: contains backtick(s) — renders literally in DOCX. Strip the backticks, keep the token.`);
   }
 }
@@ -655,7 +690,7 @@ for (const b of blockBulletCounts) {
   const tokenToCats = {};
   let catCount = 0;
   for (const line of fileLines) {
-    if (line.startsWith('## SKILLS')) { inSkills = true; continue; }
+    if (line.startsWith('## ') && canonicalSection(line.slice(3)) === 'SKILLS & CERTIFICATIONS') { inSkills = true; continue; }
     if (inSkills && line.startsWith('## ')) { inSkills = false; continue; }
     if (!inSkills) continue;
     const m = line.match(/^\*\*([^:]+):\*\*\s*(.+)$/);
@@ -792,12 +827,16 @@ for (let i = 1; i < expRoleDates.length; i++) {
   const REQUIRED = ['## PROFESSIONAL SUMMARY', '## PROFESSIONAL EXPERIENCE', '## SKILLS', '## EDUCATION'];
   const body = rawLines.join('\n');
   const optOut = /<!--\s*lint-ignore:\s*dialect\b/i.test(body);
-  const absent = REQUIRED.filter((h) => !body.includes(h));
+  const present = new Set(rawLines.filter((l) => l.startsWith('## ')).map((l) => '## ' + canonicalSection(l.slice(3)).replace(/ & CERTIFICATIONS$/, '')));
+  const absent = REQUIRED.filter((h) => !present.has(h));
+  // A resume converted from LaTeX (check-resume.mjs on a .tex) renders from the .tex, not template-resume.py,
+  // so the template's SUBTITLE comment does not apply to it.
+  const fromLatex = /<!--\s*source:\s*latex\b/i.test(body);
   if (absent.length) {
     const msg = `[DIALECT]: missing required section(s): ${absent.map((s) => s.replace('## ', '')).join(', ')} — template-resume.py will render this BLANK with no error. Add the section, or opt out with <!-- lint-ignore: dialect -->.`;
     (optOut ? warnings : issues).push(optOut ? msg + ' (opted out)' : msg);
   }
-  if (!/<!--\s*SUBTITLE:/.test(body)) {
+  if (!fromLatex && !/<!--\s*SUBTITLE:/.test(body)) {
     const msg = `[DIALECT]: no <!-- SUBTITLE: ... --> comment — the role-descriptor under the name renders BLANK. Add it, or opt out with <!-- lint-ignore: dialect -->.`;
     (optOut ? warnings : issues).push(optOut ? msg + ' (opted out)' : msg);
   }
@@ -842,7 +881,7 @@ for (let i = 1; i < expRoleDates.length; i++) {
   const OPEN_SECTIONS = /PROFESSIONAL EXPERIENCE|PROJECTS|SECURITY RESEARCH/;
   const flush = () => {
     if (!OPEN_SECTIONS.test(sec) || openers.length < 2) return;
-    const sink = blkOptOut ? warnings : issues;
+    const sink = blkOptOut || !STYLE_VERB_REPEAT_HARD ? warnings : issues;
     const tail = blkOptOut ? ' (opted out)' : ' Opt out with <!-- lint-ignore: verb-repeat --> on the block title.';
     for (let i = 1; i < openers.length; i++) {
       if (openers[i].w && openers[i].w === openers[i - 1].w) {
@@ -857,7 +896,7 @@ for (let i = 1; i < expRoleDates.length; i++) {
   };
   for (let i = 0; i < rawLines.length; i++) {
     const l = rawLines[i].trim();
-    if (l.startsWith('## ')) { flush(); sec = l.replace(/^##\s*/, ''); blk = ''; openers = []; blkOptOut = /<!--\s*lint-ignore:\s*verb-repeat\b/i.test(l); continue; }
+    if (l.startsWith('## ')) { flush(); sec = canonicalSection(l.replace(/^##\s*/, '')); blk = ''; openers = []; blkOptOut = /<!--\s*lint-ignore:\s*verb-repeat\b/i.test(l); continue; }
     if (l.startsWith('### ')) { flush(); blk = l.replace(/^###\s*/, '').slice(0, 40); openers = []; blkOptOut = /<!--\s*lint-ignore:\s*verb-repeat\b/i.test(l) || /<!--\s*lint-ignore:\s*verb-repeat\b/i.test((rawLines[i - 1] || '').trim()); continue; }
     if (l.startsWith('- ')) {
       const w = stripMarkdown(l).trim().split(/\s+/)[0]?.toLowerCase().replace(/[^a-z]/g, '');

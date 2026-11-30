@@ -52,10 +52,19 @@ const PATTERNS = [
   /CWE-\d+/gi,                // CWE id
 ];
 
+// A bare decimal right after a versioned technology name is a version, not a metric: "OAuth 2.0",
+// "TLS 1.3", "Python 3.11", "HTTP/1.1", "GPT-4.1", "v1.2". Curated list on purpose: a generic "word before
+// a decimal" skip would also let real scores through ("CVSS 9.8", "1.00 precision" stay checked).
+const VERSIONED_NAME = /(?:\b(?:OAuth|OIDC|SAML|TLS|SSL|HTTPS?|IPv|Python|Java|PHP|Node(?:\.js)?|Ruby|Perl|Scala|Kotlin|Swift|\.NET|Spring(?:\s+Boot)?|Django|Flask|Rails|Angular|React|Vue|Kubernetes|Ubuntu|Debian|RHEL|CentOS|Windows|macOS|iOS|Android|PostgreSQL|Postgres|MySQL|Redis|Kafka|Spark|Hadoop|Terraform|Elasticsearch|OpenAPI|Swagger|JSON-RPC|gRPC|WCAG|PCI(?:[\s-]DSS)?|Web|GPT|Claude|Llama|Gemini|Mistral|Qwen|Sonnet|Opus|Haiku)[\s/-]*|\bv)$/i;
+const DECIMAL = PATTERNS[2];
+
 function extract(text) {
   const set = new Set();
   for (const re of PATTERNS) {
-    for (const m of text.matchAll(re)) set.add(m[0].replace(/,/g, '').toLowerCase());
+    for (const m of text.matchAll(re)) {
+      if (re === DECIMAL && VERSIONED_NAME.test(text.slice(Math.max(0, m.index - 30), m.index).replace(/\*\*/g, ''))) continue;
+      set.add(m[0].replace(/,/g, '').toLowerCase());
+    }
   }
   return set;
 }
